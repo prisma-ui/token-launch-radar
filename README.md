@@ -64,12 +64,10 @@ the kit's dossier library, byte for byte).
 
 ## Screenshots
 
-`screenshots/` holds 3 images: the board, a protocol detail view, and a
-filtered view. **Note for the submitter:** the screenshots currently in
-this working copy are the kit starter's placeholders and must be replaced
-with screenshots of this dashboard taken in a real browser before
-submitting — the headless Chrome in this VM refuses to start (Hatch WebGL
-domain policy), so that step could not be completed here.
+`screenshots/` holds 3 images, each 1440x900: the board, a protocol
+detail view (Steakhouse Financial), and a filtered view (Lending
+category). They were taken in headless Chromium (Playwright) from this
+dashboard at a 1440x900 viewport.
 
 ## License
 
