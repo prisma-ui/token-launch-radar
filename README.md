@@ -1,5 +1,9 @@
 # Token Launch Radar — radar-2-comps
 
+[![Token Launch Radar](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01)
+[![Rank](https://make.fun/badge/token-radar-01/prisma-ui/token-launch-radar/rank.svg)](https://make.fun/bounty/token-radar-01)
+[![Reward](https://make.fun/badge/token-radar-01/prisma-ui/token-launch-radar/reward.svg)](https://make.fun/bounty/token-radar-01)
+
 Build the best token launch radar (make.fun bounty `token-radar-01`).
 
 Reads the sealed DefiLlama snapshot (`/input/snapshot.json`, as of 2026-11-14,
