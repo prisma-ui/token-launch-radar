@@ -374,6 +374,45 @@
     );
   }
 
+  // The evidence trail for one row, as a list of plain sentences. When
+  // data.js carries the trail the program wrote in board.json, show
+  // that trail exactly; when it does not, rebuild the same steps from
+  // the row's own figures, so an older data file still explains itself.
+  // Either way the numbers are the row's, never a hand-written claim.
+  function evidenceLines(row) {
+    if (row.evidence && row.evidence.length) return row.evidence.slice();
+    var comp = row.comp_multiple === undefined ? DATA.model.base_multiple : row.comp_multiple;
+    var div = row.diversification_multiplier === undefined ? 1 : row.diversification_multiplier;
+    var risk = row.risk_multiplier === undefined ? 1 : row.risk_multiplier;
+    var base = row.tvl_usd * comp;
+    var afterGrowth = base * row.growth_multiplier;
+    var afterMaturity = afterGrowth * row.maturity_multiplier;
+    var afterDiversify = afterMaturity * div;
+    var afterRisk = afterDiversify * risk;
+    var chains = row.chains && row.chains.length ? row.chains.join(', ') : 'no chain named';
+    var age = row.age_days === null || row.age_days === undefined ? 'unknown age (365 days assumed)' : row.age_days + ' days listed';
+    var growth = row.change_7d === null || row.change_7d === undefined ? 'no 7-day change recorded' : fmtPct(row.change_7d) + ' in 7 days';
+    return [
+      'Start with TVL ' + fmtUsd(row.tvl_usd) + ' on ' + (row.chains ? row.chains.length : 0) + ' chain' + ((row.chains && row.chains.length === 1) ? '' : 's') + ' (' + chains + '), ' + age + '.',
+      'Category comp for ' + (row.category || 'Other') + ': ' + comp + 'x, built from ' + row.comp_n + ' live-token protocol' + (row.comp_n === 1 ? '' : 's') + ' in this category, shrunk toward the global median and capped 0.05x to 0.60x.',
+      'Base value is TVL times that comp: ' + fmtUsd(row.tvl_usd) + ' x ' + comp + ' = ' + fmtUsd(base) + '.',
+      'Growth step: ' + growth + ', so the growth multiplier is ' + row.growth_multiplier + ', taking the base to ' + fmtUsd(afterGrowth) + '.',
+      'Maturity step: ' + age + ', so the maturity multiplier is ' + row.maturity_multiplier + ', taking it to ' + fmtUsd(afterMaturity) + '.',
+      'Diversification step: ' + (row.chains ? row.chains.length : 0) + ' chain' + ((row.chains && row.chains.length === 1) ? '' : 's') + ' gives a multiplier of ' + div + ', taking it to ' + fmtUsd(afterDiversify) + '.',
+      'Risk step: the risk multiplier is ' + risk + ', taking it to ' + fmtUsd(afterRisk) + '.',
+      'Implied value is ' + fmtUsd(row.implied_value_usd) + ' after rounding, and it is an estimate from these snapshot figures, not a prediction that a token will launch or at what price it would trade.'
+    ];
+  }
+
+  // Recompute a row's implied value from its stored multipliers, and
+  // say whether the recompute matches board.json. A mismatch would
+  // mean the data file is stale, so the detail view says so plainly
+  // instead of showing a number it cannot stand behind.
+  function recomputeMatches(row) {
+    var recomputed = impliedOf(row, DATA.model);
+    return recomputed === row.implied_value_usd;
+  }
+
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
 
@@ -406,6 +445,13 @@
         el('div', null, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(impliedOf(row, DATA.model)) + (impliedOf(row, DATA.model) === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' })
+    ));
+    dialog.appendChild(el('section', { class: 'detail-section' },
+      el('h3', { text: 'Why this value — step by step' }),
+      el('p', { class: 'sub', text: 'Each step starts from the snapshot figures and shows the dollars after it is applied, so a large implied value can be checked instead of trusted. The comp step names how many live protocols set the multiple.' }),
+      el('ol', { class: 'steps evidence' }, evidenceLines(row).map(function (line) {
+        return el('li', null, el('span', { text: line }));
+      }))
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),

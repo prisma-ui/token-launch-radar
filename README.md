@@ -37,6 +37,53 @@ not proof the protocol has none, and implied value is an estimate of what a
 token would be worth if the protocol's record stayed as it is — not a
 prediction that a token will be issued, or when, or at what price.
 
+## Worked example: reading a top value instead of trusting it
+
+Every row in `board.json` now carries an `evidence` list, and the
+dashboard's detail view shows it as "Why this value — step by step".
+Here is the top row, worked through in full, from the snapshot figures
+alone. Any reader can repeat it with a calculator.
+
+Steakhouse Financial, rank 1 in this snapshot:
+
+- TVL is $2,753,981,495, on 11 chains, listed 543 days ago.
+- Its category is Risk Curators. The category comp is 0.4648x, built from
+  just 1 live-token protocol in Risk Curators, shrunk toward the global
+  median 0.17x with 10 pseudo-observations and capped at 0.60x.
+  That single comp is the weakest link in this row's value, and the
+  evidence trail says so instead of hiding it: if that one live
+  protocol's mcap/TVL is an outlier, the multiple — and the rank —
+  moves with it.
+- Base value: $2,753,981,495 × 0.4648 = $1,280,050,599.
+- Growth: −2.19% in 7 days, so the growth multiplier is 0.9868,
+  taking the base to $1,263,153,931.
+- Maturity: 543 days listed, so the maturity multiplier is 0.8488,
+  taking it to $1,072,165,057.
+- Diversification: 11 chains, so the multiplier is 1.15x, taking it
+  to $1,232,989,815.
+- Risk: no discount applies here — growth is above −20%, age is
+  above 90 days, it is multi-chain, and TVL is above $10M — so the
+  risk multiplier is 1.00x.
+- Implied value: $1,232,989,815 after rounding, matching the
+  $1.23B shown on the board. The board stores each multiplier to 4 decimals
+  and computes from those rounded figures, so the page's recompute
+  matches board.json exactly.
+
+Gauntlet, rank 2, is the same category and the same comp, so it is a
+useful cross-check rather than a second mystery:
+
+- TVL $1,577,685,462 × 0.4648 = $733,308,203.
+- Growth +5.65% gives 1.0339x, taking it to $758,167,351.
+- Maturity 0.8488x takes it to $643,532,447.
+- Diversification 1.15x takes it to $740,062,314.
+- Risk 1.00x leaves it at $740,062,314 after rounding from the
+  stored multipliers — the $740M on the board.
+
+A value built on one live comp should be read with that in mind.
+The comparables table in the dashboard shows every category's comp,
+its live count and its median, so the reader can see which multiples
+rest on many protocols and which rest on one.
+
 ## Farm plans
 
 Each row carries 7 steps, derived from the protocol's category, chains, TVL

@@ -128,6 +128,7 @@ export interface BoardRow {
     risk_multiplier: number;
   };
   farm_steps: string[];
+  evidence: string[];
 }
 
 /** The dashboard's compact view of one row, with farm plans generated in the page. */
@@ -149,6 +150,7 @@ export interface RadarRow {
   comp_n: number;
   diversification_multiplier: number;
   risk_multiplier: number;
+  evidence: string[];
 }
 
 /** A live-token protocol: it already trades, so the board shows the market's own value, not a model's. */
@@ -279,6 +281,46 @@ export function impliedValue(protocol: SnapshotProtocol, asOf: string, model: Mo
   return { implied, growthPct, growthMult: growthMultR, maturityMult: maturityMultR, age, compMultiple: compMultipleR, compN: comp.n, diversificationMult: diversificationMultR, riskMult: riskMultR };
 }
 
+/** A dollar amount with commas and no cents, for the evidence trail. */
+function dollars(amount: number): string {
+  return `$${Math.round(amount).toLocaleString('en-US')}`;
+}
+
+/**
+ * The evidence trail for one row: every step of the implied-value
+ * calculation, in dollars, in the order it is applied. A reader who
+ * doubts a top value can follow it line by line from the snapshot
+ * figures — TVL, the category comp, growth, age, chain spread, risk —
+ * to the final number, and can see exactly where a big value comes
+ * from. The comp step names how many live protocols set the multiple:
+ * a multiple built on one live comp is shown as such, not hidden.
+ * Nothing here is a new input: every figure is already on the row.
+ */
+export function evidenceSteps(
+  protocol: SnapshotProtocol,
+  scored: { implied: number; growthPct: number; growthMult: number; maturityMult: number; age: number | null; compMultiple: number; compN: number; diversificationMult: number; riskMult: number },
+): string[] {
+  const base = protocol.tvl_usd * scored.compMultiple;
+  const afterGrowth = base * scored.growthMult;
+  const afterMaturity = afterGrowth * scored.maturityMult;
+  const afterDiversify = afterMaturity * scored.diversificationMult;
+  const afterRisk = afterDiversify * scored.riskMult;
+  const categoryName = protocol.category ?? 'Other';
+  const chainCount = protocol.chains.length;
+  const ageText = scored.age === null ? 'unknown age (365 days assumed)' : `${scored.age} days listed`;
+  const growthText = scored.growthPct > 0 ? `+${scored.growthPct}% in 7 days` : `${scored.growthPct}% in 7 days`;
+  return [
+    `Start with TVL ${dollars(protocol.tvl_usd)} on ${chainCount} chain${chainCount === 1 ? '' : 's'} (${protocol.chains.join(', ') || 'no chain named'}), ${ageText}.`,
+    `Category comp for ${categoryName}: ${scored.compMultiple}x, built from ${scored.compN} live-token protocol${scored.compN === 1 ? '' : 's'} in this category, shrunk toward the global median and capped 0.05x to 0.60x.`,
+    `Base value is TVL times that comp: ${dollars(protocol.tvl_usd)} x ${scored.compMultiple} = ${dollars(base)}.`,
+    `Growth step: ${growthText}, so the growth multiplier is ${scored.growthMult}, taking the base to ${dollars(afterGrowth)}.`,
+    `Maturity step: ${ageText}, so the maturity multiplier is ${scored.maturityMult}, taking it to ${dollars(afterMaturity)}.`,
+    `Diversification step: ${chainCount} chain${chainCount === 1 ? '' : 's'} gives a multiplier of ${scored.diversificationMult}, taking it to ${dollars(afterDiversify)}.`,
+    `Risk step: the risk multiplier is ${scored.riskMult}, taking it to ${dollars(afterRisk)}.`,
+    `Implied value is ${dollars(scored.implied)} after rounding, and it is an estimate from these snapshot figures, not a prediction that a token will launch or at what price it would trade.`,
+  ];
+}
+
 /** DefiLlama's version-marker rule: a name ending in a release is a pool of another protocol. */
 const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
 
@@ -356,6 +398,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
       risk_multiplier: round4(s.riskMult),
     },
     farm_steps: farmSteps(s.p, s.age).map(stepText),
+    evidence: evidenceSteps(s.p, s),
   }));
 }
 
@@ -497,6 +540,7 @@ export function radarRow(row: BoardRow): RadarRow {
     comp_n: row.model.comp_n,
     diversification_multiplier: row.model.diversification_multiplier,
     risk_multiplier: row.model.risk_multiplier,
+    evidence: row.evidence,
   };
 }
 
