@@ -1,0 +1,76 @@
+# Token Launch Radar — radar-2-comps
+
+Build the best token launch radar (make.fun bounty `token-radar-01`).
+
+Reads the sealed DefiLlama snapshot (`/input/snapshot.json`, as of 2026-11-14,
+758 protocols, 40 on the watchlist), ranks pre-token protocols by implied
+value, and writes a static, offline dashboard.
+
+## Model (radar-2-comps)
+
+No protocol name is special-cased. Every row is scored by one function of
+the snapshot's own figures:
+
+- **Comp multiple** — the category median market cap / TVL among live-token
+  protocols in that category, shrunk toward the global median
+  (10 pseudo-observations), clamped 0.05x–0.60x. A category with one live
+  comp cannot set the multiple on its own.
+- **Base** — `tvl_usd × comp_multiple`
+- **Growth** — `1 + clamp(change_7d, -50, 100) / 100 × 0.6`
+- **Maturity** — `0.7 + min(age_days, 1095) / 1095 × 0.3` (unknown age: 365 days)
+- **Diversification** — `1 + 0.05 × min(chains − 1, 3)`, at most 1.15x
+- **Risk** — 0.92x if 7-day growth < −20%, 0.92x if age < 90 days, 0.97x if
+  single-chain, 0.95x if TVL < $10M; floored at 0.75x
+- **Implied value** — `round(base × growth × maturity × diversification × risk)`
+
+The board covers all 40 watchlist protocols plus every other rankable
+pre-token protocol below the $50M floor: 226 rows in this snapshot.
+Live-token protocols (24 shown) are set aside with their market caps, never
+mixed into the ranking.
+
+"Records no token" means DefiLlama records no token for the protocol. It is
+not proof the protocol has none, and implied value is an estimate of what a
+token would be worth if the protocol's record stayed as it is — not a
+prediction that a token will be issued, or when, or at what price.
+
+## Farm plans
+
+Each row carries 7 steps, derived from the protocol's category, chains, TVL
+and age: a fresh wallet, a category-specific position, weekly qualifying
+actions, a hold period, a farm log, and a check of the protocol's own points
+page. Nothing promises a token, a points program, or a payout, and no step
+ever asks for payment to claim.
+
+## Dashboard
+
+`dashboard/` is a static page with no network: board, search, category /
+chain / scope filters, sorting, a detail view for every protocol (full
+workings, farm plan, live comparables in its category), a Top 5 spotlight,
+and the comparables table the model is built from. It reads `data.js`,
+written by `main.ts` from the same board.
+
+## Run it
+
+Node 22.18+ required, standard library only, no install:
+
+```sh
+mkdir -p out
+MAKEFUN_OUTPUT_DIR=out node main.ts --input /path/to/snapshot.json
+```
+
+This writes `out/board.json`, `out/data.js`, `out/dashboard/`,
+`out/screenshots/` and `out/dossier.json` (via `vendor/makefun-board.ts`,
+the kit's dossier library, byte for byte).
+
+## Screenshots
+
+`screenshots/` holds 3 images: the board, a protocol detail view, and a
+filtered view. **Note for the submitter:** the screenshots currently in
+this working copy are the kit starter's placeholders and must be replaced
+with screenshots of this dashboard taken in a real browser before
+submitting — the headless Chrome in this VM refuses to start (Hatch WebGL
+domain policy), so that step could not be completed here.
+
+## License
+
+MIT — see `LICENSE`.
